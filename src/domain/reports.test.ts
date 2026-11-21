@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { expensesInMonth, percentUsed, spentInMonth, statusFor, summarizeEnvelope } from './reports';
-import type { Budget } from './types';
+import {
+  expensesInMonth,
+  percentUsed,
+  spentInMonth,
+  statusFor,
+  summarizeEnvelope,
+  summarizeMonth,
+} from './reports';
+import { emptyBudget, type Budget } from './types';
 
 const mercado = { id: 'env-1', name: 'Mercado', budget: 50000 };
 const lazer = { id: 'env-2', name: 'Lazer', budget: 20000 };
@@ -95,5 +102,36 @@ describe('summarizeEnvelope', () => {
     const summary = summarizeEnvelope(budget, lazer, '2026-11');
 
     expect(summary).toMatchObject({ spent: 26000, remaining: -6000, status: 'over' });
+  });
+});
+
+describe('summarizeMonth', () => {
+  it('consolida os totais do mês', () => {
+    expect(summarizeMonth(budget, '2026-11')).toMatchObject({
+      month: '2026-11',
+      totalBudget: 70000,
+      totalSpent: 46000,
+      totalRemaining: 24000,
+    });
+  });
+
+  it('inclui o resumo de todos os envelopes na ordem de criação', () => {
+    const names = summarizeMonth(budget, '2026-11').envelopes.map((summary) => summary.envelope.name);
+
+    expect(names).toEqual(['Mercado', 'Lazer']);
+  });
+
+  it('considera apenas as despesas do mês informado', () => {
+    expect(summarizeMonth(budget, '2026-10').totalSpent).toBe(30000);
+  });
+
+  it('retorna totais zerados sem envelopes', () => {
+    expect(summarizeMonth(emptyBudget(), '2026-11')).toEqual({
+      month: '2026-11',
+      totalBudget: 0,
+      totalSpent: 0,
+      totalRemaining: 0,
+      envelopes: [],
+    });
   });
 });
