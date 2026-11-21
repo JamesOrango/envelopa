@@ -54,3 +54,19 @@ export function summarizeEnvelope(budget: Budget, envelope: Envelope, month: Mon
     status: statusFor(spent, envelope.budget),
   };
 }
+
+export interface MonthSummary {
+  month: MonthKey;
+  totalBudget: Centavos;
+  totalSpent: Centavos;
+  totalRemaining: Centavos;
+  envelopes: EnvelopeSummary[];
+}
+
+/** Consolida o mês: totais gerais e o resumo de cada envelope, na ordem de criação. */
+export function summarizeMonth(budget: Budget, month: MonthKey): MonthSummary {
+  const envelopes = budget.envelopes.map((envelope) => summarizeEnvelope(budget, envelope, month));
+  const totalBudget = envelopes.reduce((total, summary) => total + summary.envelope.budget, 0);
+  const totalSpent = envelopes.reduce((total, summary) => total + summary.spent, 0);
+  return { month, totalBudget, totalSpent, totalRemaining: totalBudget - totalSpent, envelopes };
+}
