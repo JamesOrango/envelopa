@@ -50,3 +50,34 @@ export function addEnvelope(budget: Budget, input: EnvelopeInput, id: string = c
   const envelope: Envelope = { id, name, budget: input.budget };
   return { ...budget, envelopes: [...budget.envelopes, envelope] };
 }
+
+/** Altera o nome e/ou o orçamento de um envelope existente. */
+export function updateEnvelope(budget: Budget, id: string, changes: Partial<EnvelopeInput>): Budget {
+  const current = findEnvelope(budget, id);
+  if (!current) {
+    throw new BudgetError('Envelope não encontrado.');
+  }
+
+  const name = changes.name === undefined ? current.name : changes.name.trim();
+  const amount = changes.budget === undefined ? current.budget : changes.budget;
+  assertValidName(budget, name, id);
+  assertValidBudget(amount);
+
+  const updated: Envelope = { ...current, name, budget: amount };
+  return {
+    ...budget,
+    envelopes: budget.envelopes.map((envelope) => (envelope.id === id ? updated : envelope)),
+  };
+}
+
+/** Remove um envelope e todas as despesas registradas nele. */
+export function removeEnvelope(budget: Budget, id: string): Budget {
+  if (!findEnvelope(budget, id)) {
+    throw new BudgetError('Envelope não encontrado.');
+  }
+
+  return {
+    envelopes: budget.envelopes.filter((envelope) => envelope.id !== id),
+    expenses: budget.expenses.filter((expense) => expense.envelopeId !== id),
+  };
+}
