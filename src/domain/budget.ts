@@ -1,5 +1,6 @@
-import type { Budget, Centavos, Envelope } from './types';
+import type { Budget, Centavos, Envelope, Expense, ISODate } from './types';
 import { createId } from './ids';
+import { isValidISODate } from './dates';
 
 /** Erro de regra de negócio; a mensagem é adequada para exibição ao usuário. */
 export class BudgetError extends Error {
@@ -80,4 +81,52 @@ export function removeEnvelope(budget: Budget, id: string): Budget {
     envelopes: budget.envelopes.filter((envelope) => envelope.id !== id),
     expenses: budget.expenses.filter((expense) => expense.envelopeId !== id),
   };
+}
+
+export const MAX_DESCRIPTION_LENGTH = 80;
+
+export interface ExpenseInput {
+  envelopeId: string;
+  amount: Centavos;
+  description: string;
+  date: ISODate;
+}
+
+/** Registra uma despesa em um envelope. Lança `BudgetError` quando os dados são inválidos. */
+export function addExpense(budget: Budget, input: ExpenseInput, id: string = createId()): Budget {
+  if (!findEnvelope(budget, input.envelopeId)) {
+    throw new BudgetError('Selecione um envelope para a despesa.');
+  }
+  if (!Number.isInteger(input.amount) || input.amount <= 0) {
+    throw new BudgetError('O valor da despesa deve ser maior que zero.');
+  }
+
+  const description = input.description.trim();
+  if (description === '') {
+    throw new BudgetError('Informe uma descrição para a despesa.');
+  }
+  if (description.length > MAX_DESCRIPTION_LENGTH) {
+    throw new BudgetError(`A descrição deve ter no máximo ${MAX_DESCRIPTION_LENGTH} caracteres.`);
+  }
+  if (!isValidISODate(input.date)) {
+    throw new BudgetError('Informe uma data válida para a despesa.');
+  }
+
+  const expense: Expense = {
+    id,
+    envelopeId: input.envelopeId,
+    amount: input.amount,
+    description,
+    date: input.date,
+  };
+  return { ...budget, expenses: [...budget.expenses, expense] };
+}
+
+/** Remove uma despesa registrada. */
+export function removeExpense(budget: Budget, id: string): Budget {
+  if (!budget.expenses.some((expense) => expense.id === id)) {
+    throw new BudgetError('Despesa não encontrada.');
+  }
+
+  return { ...budget, expenses: budget.expenses.filter((expense) => expense.id !== id) };
 }
