@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   BudgetError,
+  MAX_DESCRIPTION_LENGTH,
   MAX_NAME_LENGTH,
   addEnvelope,
+  addExpense,
   findEnvelope,
   removeEnvelope,
+  removeExpense,
   updateEnvelope,
 } from './budget';
 import { emptyBudget } from './types';
@@ -149,5 +152,114 @@ describe('removeEnvelope', () => {
 
   it('falha quando o envelope não existe', () => {
     expect(() => removeEnvelope(budget, 'env-9')).toThrow('Envelope não encontrado.');
+  });
+});
+
+describe('addExpense', () => {
+  const budget = addEnvelope(emptyBudget(), { name: 'Mercado', budget: 50000 }, 'env-1');
+  const input = {
+    envelopeId: 'env-1',
+    amount: 12000,
+    description: 'Compras da semana',
+    date: '2026-11-03',
+  };
+
+  it('registra uma despesa no envelope', () => {
+    const result = addExpense(budget, input, 'exp-1');
+
+    expect(result.expenses).toEqual([{ id: 'exp-1', ...input }]);
+  });
+
+  it('remove espaços extras da descrição', () => {
+    const result = addExpense(budget, { ...input, description: '  Padaria  ' });
+
+    expect(result.expenses[0].description).toBe('Padaria');
+  });
+
+  it('mantém as despesas já registradas', () => {
+    const withFirst = addExpense(budget, input, 'exp-1');
+    const result = addExpense(withFirst, { ...input, description: 'Padaria' }, 'exp-2');
+
+    expect(result.expenses.map((expense) => expense.id)).toEqual(['exp-1', 'exp-2']);
+  });
+
+  it('rejeita envelope inexistente', () => {
+    expect(() => addExpense(budget, { ...input, envelopeId: 'env-9' })).toThrow(
+      'Selecione um envelope para a despesa.',
+    );
+  });
+
+  it('rejeita valor zero', () => {
+    expect(() => addExpense(budget, { ...input, amount: 0 })).toThrow(
+      'O valor da despesa deve ser maior que zero.',
+    );
+  });
+
+  it('rejeita valor com fração de centavo', () => {
+    expect(() => addExpense(budget, { ...input, amount: 10.5 })).toThrow(BudgetError);
+  });
+
+  it('rejeita descrição vazia', () => {
+    expect(() => addExpense(budget, { ...input, description: ' ' })).toThrow(
+      'Informe uma descrição para a despesa.',
+    );
+  });
+
+  it('rejeita descrição maior que o limite', () => {
+    const description = 'a'.repeat(MAX_DESCRIPTION_LENGTH + 1);
+
+    expect(() => addExpense(budget, { ...input, description })).toThrow(
+      `A descrição deve ter no máximo ${MAX_DESCRIPTION_LENGTH} caracteres.`,
+    );
+  });
+
+  it('rejeita data inválida', () => {
+    expect(() => addExpense(budget, { ...input, date: '2026-02-30' })).toThrow(
+      'Informe uma data válida para a despesa.',
+    );
+  });
+});
+
+describe('removeExpense', () => {
+  const withEnvelope = addEnvelope(emptyBudget(), { name: 'Mercado', budget: 50000 }, 'env-1');
+  const budget = addExpense(
+    withEnvelope,
+    { envelopeId: 'env-1', amount: 1000, description: 'Pão', date: '2026-11-01' },
+    'exp-1',
+  );
+
+  it('remove a despesa', () => {
+    expect(removeExpense(budget, 'exp-1').expenses).toHaveLength(0);
+  });
+
+  it('falha quando a despesa não existe', () => {
+    expect(() => removeExpense(budget, 'exp-9')).toThrow('Despesa não encontrada.');
+  });
+});
+
+describe('removeEnvelope com despesas registradas', () => {
+  const withMercado = addEnvelope(emptyBudget(), { name: 'Mercado', budget: 50000 }, 'env-1');
+  const withLazer = addEnvelope(withMercado, { name: 'Lazer', budget: 20000 }, 'env-2');
+  const withMercadoExpense = addExpense(
+    withLazer,
+    { envelopeId: 'env-1', amount: 1000, description: 'Pão', date: '2026-11-01' },
+    'exp-1',
+  );
+  const budget = addExpense(
+    withMercadoExpense,
+    { envelopeId: 'env-2', amount: 5000, description: 'Cinema', date: '2026-11-02' },
+    'exp-2',
+  );
+
+  it('remove também as despesas do envelope', () => {
+    const result = removeEnvelope(budget, 'env-1');
+
+    expect(result.expenses.some((expense) => expense.envelopeId === 'env-1')).toBe(false);
+  });
+
+  it('mantém as despesas dos outros envelopes', () => {
+    const result = removeEnvelope(budget, 'env-1');
+
+    expect(result.expenses.map((expense) => expense.id)).toEqual(['exp-2']);
   });
 });
