@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BudgetError, MAX_NAME_LENGTH, addEnvelope, findEnvelope } from './budget';
+import {
+  BudgetError,
+  MAX_NAME_LENGTH,
+  addEnvelope,
+  findEnvelope,
+  removeEnvelope,
+  updateEnvelope,
+} from './budget';
 import { emptyBudget } from './types';
 
 describe('addEnvelope', () => {
@@ -84,5 +91,63 @@ describe('findEnvelope', () => {
 
   it('retorna undefined quando o envelope não existe', () => {
     expect(findEnvelope(emptyBudget(), 'inexistente')).toBeUndefined();
+  });
+});
+
+describe('updateEnvelope', () => {
+  const withMercado = addEnvelope(emptyBudget(), { name: 'Mercado', budget: 50000 }, 'env-1');
+  const budget = addEnvelope(withMercado, { name: 'Lazer', budget: 20000 }, 'env-2');
+
+  it('renomeia o envelope', () => {
+    const updated = updateEnvelope(budget, 'env-1', { name: 'Supermercado' });
+
+    expect(findEnvelope(updated, 'env-1')?.name).toBe('Supermercado');
+  });
+
+  it('altera o orçamento do envelope', () => {
+    const updated = updateEnvelope(budget, 'env-1', { budget: 60000 });
+
+    expect(findEnvelope(updated, 'env-1')?.budget).toBe(60000);
+  });
+
+  it('mantém os demais envelopes inalterados', () => {
+    const updated = updateEnvelope(budget, 'env-1', { budget: 60000 });
+
+    expect(findEnvelope(updated, 'env-2')).toEqual({ id: 'env-2', name: 'Lazer', budget: 20000 });
+  });
+
+  it('permite alterar o orçamento mantendo o próprio nome', () => {
+    expect(() => updateEnvelope(budget, 'env-1', { name: 'Mercado', budget: 1 })).not.toThrow();
+  });
+
+  it('rejeita renomear para um nome já usado por outro envelope', () => {
+    expect(() => updateEnvelope(budget, 'env-1', { name: 'lazer' })).toThrow(
+      'Já existe um envelope com esse nome.',
+    );
+  });
+
+  it('rejeita orçamento negativo', () => {
+    expect(() => updateEnvelope(budget, 'env-1', { budget: -5 })).toThrow(
+      'O orçamento deve ser um valor maior ou igual a zero.',
+    );
+  });
+
+  it('falha quando o envelope não existe', () => {
+    expect(() => updateEnvelope(budget, 'env-9', { name: 'Outro' })).toThrow('Envelope não encontrado.');
+  });
+});
+
+describe('removeEnvelope', () => {
+  const withMercado = addEnvelope(emptyBudget(), { name: 'Mercado', budget: 50000 }, 'env-1');
+  const budget = addEnvelope(withMercado, { name: 'Lazer', budget: 20000 }, 'env-2');
+
+  it('remove o envelope', () => {
+    const result = removeEnvelope(budget, 'env-1');
+
+    expect(result.envelopes.map((envelope) => envelope.id)).toEqual(['env-2']);
+  });
+
+  it('falha quando o envelope não existe', () => {
+    expect(() => removeEnvelope(budget, 'env-9')).toThrow('Envelope não encontrado.');
   });
 });
