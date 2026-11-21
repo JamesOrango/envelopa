@@ -49,3 +49,50 @@ jobs:
             coverage/
             playwright-report/
           retention-days: 14
+
+  deploy:
+    name: Deploy no GitHub Pages
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instala dependências
+        run: npm ci
+
+      - name: Build de produção
+        run: npm run build
+        env:
+          BASE_PATH: /envelopa/
+
+      - name: Configura o GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Envia o site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Publica
+        id: deployment
+        uses: actions/deploy-pages@v4
