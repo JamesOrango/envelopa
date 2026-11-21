@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBRL, parseAmount } from './money';
+import { formatAmountInput, formatBRL, parseAmount } from './money';
 
 describe('parseAmount', () => {
   it('converte valor com vírgula decimal em centavos', () => {
@@ -62,5 +62,19 @@ describe('formatBRL', () => {
 
   it('preenche os centavos com zero à esquerda', () => {
     expect(formatBRL(105)).toBe('R$ 1,05');
+  });
+});
+
+describe('formatAmountInput', () => {
+  it('formata centavos para um campo de edição', () => {
+    expect(formatAmountInput(60000)).toBe('600,00');
+  });
+
+  it('mantém duas casas decimais', () => {
+    expect(formatAmountInput(1050)).toBe('10,50');
+  });
+
+  it('pode ser lido de volta por parseAmount', () => {
+    expect(parseAmount(formatAmountInput(123456))).toBe(123456);
   });
 });

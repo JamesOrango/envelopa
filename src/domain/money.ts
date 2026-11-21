@@ -25,6 +25,12 @@ export function parseAmount(input: string): Centavos | null {
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 
+/** Formata centavos para preencher um campo de edição, ex.: 60000 -> "600,00". */
+export function formatAmountInput(cents: Centavos): string {
+  const absolute = Math.abs(Math.round(cents));
+  return `${Math.floor(absolute / 100)},${(absolute % 100).toString().padStart(2, '0')}`;
+}
+
 /** Formata centavos como moeda brasileira, ex.: 123456 -> "R$ 1.234,56". */
 export function formatBRL(cents: Centavos): string {
   const sign = cents < 0 ? '-' : '';
