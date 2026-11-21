@@ -31,5 +31,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Testes de unidade
-        run: npm test
+      - name: Testes de unidade e cobertura
+        run: npm run test:coverage
+
+      - name: Instala o navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes end-to-end
+        run: npm run test:e2e
