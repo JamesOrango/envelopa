@@ -66,7 +66,7 @@ Este projeto foi desenvolvido com o **Claude Code** (Anthropic, modelo Claude Fa
 
 - **Planejamento:** análise do enunciado, checklist dos requisitos e proposta de stack e de arquitetura, discutidas e decididas em conversa com o autor (tema do sistema, nome, funcionalidades, tecnologias, plataforma de produção).
 - **Implementação:** a partir dessas decisões, a IA gerou a maior parte do código da aplicação, dos testes de unidade e end-to-end, da configuração de cobertura e do pipeline de CI/CD, em passos pequenos, cada um verificado com a execução dos testes, do lint e do verificador de tipos antes de ser commitado.
-- **Documentação:** este README e o roteiro do vídeo (`docs/roteiro-video.md`) foram escritos com apoio da IA.
+- **Documentação:** este README foi escrito com apoio da IA.
 - **Transparência:** todos os commits em que a IA participou trazem o trailer `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
 
 O autor definiu o escopo e as decisões de projeto, revisou e validou o resultado executando a aplicação e os testes, criou o repositório, conduziu a publicação em produção e é o responsável pelo entendimento e pela manutenção do código. Nenhum dado pessoal foi enviado à IA; as dependências foram fixadas em versões estáveis para evitar surpresas no CI.
